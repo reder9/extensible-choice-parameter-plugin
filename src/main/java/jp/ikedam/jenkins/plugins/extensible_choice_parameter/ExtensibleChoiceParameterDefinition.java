@@ -48,6 +48,7 @@ import java.util.logging.Logger;
 import java.util.regex.Pattern;
 import jenkins.model.Jenkins;
 import net.sf.json.JSONObject;
+import org.jenkinsci.Symbol;
 import org.jvnet.localizer.Localizable;
 import org.kohsuke.accmod.Restricted;
 import org.kohsuke.accmod.restrictions.DoNotUse;
@@ -112,20 +113,96 @@ public class ExtensibleChoiceParameterDefinition extends SimpleParameterDefiniti
      * </dl>
      */
     @Extension
+    @Symbol("extensibleChoiceParameter")
     public static class DescriptorImpl extends ParameterDescriptor {
         private Map<String, Boolean> choiceListEnabledMap;
 
         public DescriptorImpl() {
-            setChoiceListEnabledMap(Collections.<String, Boolean>emptyMap());
+            this.choiceListEnabledMap = Collections.emptyMap();
             load();
         }
 
         protected void setChoiceListEnabledMap(Map<String, Boolean> choiceListEnabledMap) {
-            this.choiceListEnabledMap = choiceListEnabledMap;
+            this.choiceListEnabledMap = (choiceListEnabledMap != null)
+                    ? new HashMap<String, Boolean>(choiceListEnabledMap)
+                    : Collections.<String, Boolean>emptyMap();
         }
 
         protected Map<String, Boolean> getChoiceListEnabledMap() {
-            return choiceListEnabledMap;
+            return (choiceListEnabledMap != null)
+                    ? Collections.unmodifiableMap(choiceListEnabledMap)
+                    : Collections.<String, Boolean>emptyMap();
+        }
+
+        /**
+         * Returns the IDs of choice list providers explicitly disabled in global configuration.
+         * Exposed for Jenkins Configuration as Code (JCasC) under {@code unclassified.extensibleChoiceParameter}.
+         *
+         * @return sorted list of disabled provider descriptor IDs, never null.
+         */
+        public List<String> getDisabledChoiceListProviders() {
+            List<String> disabled = new ArrayList<String>();
+            for (Map.Entry<String, Boolean> entry : getChoiceListEnabledMap().entrySet()) {
+                if (Boolean.FALSE.equals(entry.getValue())) {
+                    disabled.add(entry.getKey());
+                }
+            }
+            Collections.sort(disabled);
+            return disabled;
+        }
+
+        /**
+         * Sets the IDs of choice list providers that should be disabled in global configuration.
+         *
+         * @param disabledChoiceListProviders descriptor IDs of providers to disable.
+         */
+        @DataBoundSetter
+        public void setDisabledChoiceListProviders(List<String> disabledChoiceListProviders) {
+            Map<String, Boolean> updated = new HashMap<String, Boolean>();
+            if (disabledChoiceListProviders != null) {
+                for (String id : disabledChoiceListProviders) {
+                    if (id != null && !id.trim().isEmpty()) {
+                        updated.put(id.trim(), Boolean.FALSE);
+                    }
+                }
+            }
+            setChoiceListEnabledMap(updated);
+            save();
+        }
+
+        /**
+         * Returns the global choice list entries managed by {@link GlobalTextareaChoiceListProvider}.
+         * Exposed here so Jenkins Configuration as Code (JCasC) can configure and export global choice lists
+         * alongside provider enablement under {@code unclassified.extensibleChoiceParameter}.
+         *
+         * @return the configured global choice list entries, never null.
+         */
+        public List<GlobalTextareaChoiceListEntry> getGlobalChoiceListEntries() {
+            Jenkins jenkins = Jenkins.getInstanceOrNull();
+            if (jenkins == null) {
+                return Collections.emptyList();
+            }
+            GlobalTextareaChoiceListProvider.DescriptorImpl providerDescriptor =
+                    jenkins.getDescriptorByType(GlobalTextareaChoiceListProvider.DescriptorImpl.class);
+            List<GlobalTextareaChoiceListEntry> entries = providerDescriptor.getChoiceListEntryList();
+            return (entries != null) ? Collections.unmodifiableList(entries) : Collections.emptyList();
+        }
+
+        /**
+         * Sets and persists the global choice list entries managed by {@link GlobalTextareaChoiceListProvider}.
+         *
+         * @param globalChoiceListEntries the global choice list entries to configure.
+         */
+        @DataBoundSetter
+        public void setGlobalChoiceListEntries(List<GlobalTextareaChoiceListEntry> globalChoiceListEntries) {
+            Jenkins jenkins = Jenkins.getInstanceOrNull();
+            if (jenkins == null) {
+                return;
+            }
+            GlobalTextareaChoiceListProvider.DescriptorImpl providerDescriptor =
+                    jenkins.getDescriptorByType(GlobalTextareaChoiceListProvider.DescriptorImpl.class);
+            providerDescriptor.setChoiceListEntryList(globalChoiceListEntries);
+            providerDescriptor.save();
         }
 
         @Override

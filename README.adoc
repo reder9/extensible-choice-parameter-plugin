@@ -52,6 +52,31 @@ You can disable specific providers in system configuration page:
 
 In the above screen, System Groovy Script Choice Parameter (unchecked one) is disabled.
 
+[[ExtensibleChoiceParameterplugin-ConfigurationAsCode]]
+== Configuration as Code (JCasC)
+
+Global Choice Lists and provider enablement can be managed via Jenkins Configuration as Code under `unclassified.extensibleChoiceParameter`:
+
+[source,yaml]
+----
+unclassified:
+  extensibleChoiceParameter:
+    disabledChoiceListProviders:
+      - "jp.ikedam.jenkins.plugins.extensible_choice_parameter.SystemGroovyChoiceListProvider"
+    globalChoiceListEntries:
+      - name: "environments"
+        choiceListText: |
+          dev
+          staging
+          prod
+        allowAddEditedValue: false
+      - name: "regions"
+        choiceListText: |
+          us-east-1
+          us-west-2
+        allowAddEditedValue: true
+----
+
 [[ExtensibleChoiceParameterplugin-Screenshots]]
 == Screenshots
 

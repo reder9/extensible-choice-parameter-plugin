@@ -1,0 +1,16 @@
+unclassified:
+  extensibleChoiceParameter:
+    disabledChoiceListProviders:
+      - "jp.ikedam.jenkins.plugins.extensible_choice_parameter.SystemGroovyChoiceListProvider"
+    globalChoiceListEntries:
+      - name: "environments"
+        choiceListText: |
+          dev
+          staging
+          prod
+        allowAddEditedValue: false
+      - name: "regions"
+        choiceListText: |
+          us-east-1
+          us-west-2
+        allowAddEditedValue: true
