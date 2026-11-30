@@ -25,6 +25,7 @@ package jp.ikedam.jenkins.plugins.extensible_choice_parameter;
 
 import hudson.Extension;
 import hudson.model.AbstractProject;
+import hudson.model.Job;
 import hudson.util.ListBoxModel;
 import java.util.ArrayList;
 import java.util.List;
@@ -266,16 +267,14 @@ public class GlobalTextareaChoiceListProvider extends AddEditedChoiceListProvide
     }
 
     /**
-     * Called to add a edited value to the choice list.
+     * Called to add an edited value to the global choice list.
      *
-     * @param project
-     * @param def
-     * @param value
-     * @see jp.ikedam.jenkins.plugins.extensible_choice_parameter.AddEditedChoiceListProvider#addEditedValue(hudson.model.AbstractProject, jp.ikedam.jenkins.plugins.extensible_choice_parameter.ExtensibleChoiceParameterDefinition, java.lang.String)
+     * @param project the job whose build used the edited value.
+     * @param def the parameter definition.
+     * @param value the edited value to add.
      */
     @Override
-    protected void addEditedValue(
-            AbstractProject<?, ?> project, ExtensibleChoiceParameterDefinition def, String value) {
+    protected void addEditedValue(Job<?, ?> project, ExtensibleChoiceParameterDefinition def, String value) {
         DescriptorImpl descriptor = (DescriptorImpl) getDescriptor();
         GlobalTextareaChoiceListEntry entry = descriptor.getChoiceListEntry(getName());
 
@@ -293,15 +292,34 @@ public class GlobalTextareaChoiceListProvider extends AddEditedChoiceListProvide
             return;
         }
 
-        LOGGER.info(String.format(
-                "Add a new value %s to parameter %s(%s) in project %s",
-                value, def.getName(), getName(), project.getName()));
-        entry.addEditedValue(value);
+        synchronized (descriptor) {
+            if (entry.getChoiceList().contains(value)) {
+                return;
+            }
+            LOGGER.info(String.format(
+                    "Add a new value %s to parameter %s(%s) in project %s",
+                    value, def.getName(), getName(), project.getName()));
+            entry.addEditedValue(value);
 
-        try {
-            descriptor.save();
-        } catch (Exception e) {
-            LOGGER.log(Level.WARNING, "Failed to add choice value", e);
+            try {
+                descriptor.save();
+            } catch (Exception e) {
+                LOGGER.log(Level.WARNING, "Failed to add choice value", e);
+            }
         }
+    }
+
+    /**
+     * Called to add a edited value to the choice list.
+     *
+     * @param project
+     * @param def
+     * @param value
+     * @see jp.ikedam.jenkins.plugins.extensible_choice_parameter.AddEditedChoiceListProvider#addEditedValue(hudson.model.AbstractProject, jp.ikedam.jenkins.plugins.extensible_choice_parameter.ExtensibleChoiceParameterDefinition, java.lang.String)
+     */
+    @Override
+    protected void addEditedValue(
+            AbstractProject<?, ?> project, ExtensibleChoiceParameterDefinition def, String value) {
+        addEditedValue((Job<?, ?>) project, def, value);
     }
 }

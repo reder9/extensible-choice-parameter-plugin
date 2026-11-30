@@ -23,14 +23,13 @@
  */
 package jp.ikedam.jenkins.plugins.extensible_choice_parameter;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.Extension;
 import hudson.Util;
-import hudson.model.AbstractBuild;
-import hudson.model.AbstractProject;
+import hudson.model.Job;
 import hudson.model.ParameterDefinition;
 import hudson.model.ParametersAction;
 import hudson.model.ParametersDefinitionProperty;
+import hudson.model.Run;
 import hudson.model.StringParameterValue;
 import hudson.model.listeners.RunListener;
 
@@ -38,11 +37,10 @@ import hudson.model.listeners.RunListener;
  * Listen for what value is specified with ExtensibleChoiceParameter.
  */
 @Extension
-public class ChoiceWatchRunListener extends RunListener<AbstractBuild<?, ?>> {
+public class ChoiceWatchRunListener extends RunListener<Run<?, ?>> {
     @Override
-    @SuppressFBWarnings(value = "NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE", justification = "TODO needs triage")
-    public void onFinalized(AbstractBuild<?, ?> build) {
-        AbstractProject<?, ?> job = build.getProject();
+    public void onFinalized(Run<?, ?> build) {
+        Job<?, ?> job = build.getParent();
 
         ParametersDefinitionProperty pp = job.getProperty(ParametersDefinitionProperty.class);
         if (pp == null) {
@@ -60,12 +58,15 @@ public class ChoiceWatchRunListener extends RunListener<AbstractBuild<?, ?>> {
                 if (def == null || !(def instanceof ExtensibleChoiceParameterDefinition)) {
                     continue;
                 }
+                Object paramValue = value.getValue();
+                if (paramValue == null) {
+                    continue;
+                }
                 ExtensibleChoiceParameterDefinition choiceDef = (ExtensibleChoiceParameterDefinition) def;
                 if (choiceDef.getChoiceListProvider() != null) {
                     choiceDef
                             .getChoiceListProvider()
-                            .onBuildCompletedWithValue(
-                                    build, choiceDef, value.getValue().toString());
+                            .onBuildCompletedWithValue(build, choiceDef, paramValue.toString());
                 }
             }
         }

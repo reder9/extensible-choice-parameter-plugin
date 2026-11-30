@@ -23,11 +23,10 @@
  */
 package jp.ikedam.jenkins.plugins.extensible_choice_parameter;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.Extension;
 import hudson.Util;
-import hudson.model.AbstractProject;
 import hudson.model.Action;
+import hudson.model.Job;
 import hudson.model.ParameterDefinition;
 import hudson.model.ParametersAction;
 import hudson.model.ParametersDefinitionProperty;
@@ -62,13 +61,12 @@ public class ChoiceWatchQueueDecisionHandler extends QueueDecisionHandler {
     /**
      * Notify ChoiceListProvider of the value selected.
      */
-    @SuppressFBWarnings(value = "NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE", justification = "TODO needs triage")
     protected void onQueueing(Task p, List<Action> actions) {
-        if (!(p instanceof AbstractProject<?, ?>)) {
+        if (!(p instanceof Job<?, ?>)) {
             return;
         }
 
-        AbstractProject<?, ?> job = (AbstractProject<?, ?>) p;
+        Job<?, ?> job = (Job<?, ?>) p;
         ParametersDefinitionProperty pp = job.getProperty(ParametersDefinitionProperty.class);
         if (pp == null) {
             return;
@@ -84,12 +82,13 @@ public class ChoiceWatchQueueDecisionHandler extends QueueDecisionHandler {
                 if (def == null || !(def instanceof ExtensibleChoiceParameterDefinition)) {
                     continue;
                 }
+                Object paramValue = value.getValue();
+                if (paramValue == null) {
+                    continue;
+                }
                 ExtensibleChoiceParameterDefinition choiceDef = (ExtensibleChoiceParameterDefinition) def;
                 if (choiceDef.getChoiceListProvider() != null) {
-                    choiceDef
-                            .getChoiceListProvider()
-                            .onBuildTriggeredWithValue(
-                                    job, choiceDef, value.getValue().toString());
+                    choiceDef.getChoiceListProvider().onBuildTriggeredWithValue(job, choiceDef, paramValue.toString());
                 }
             }
         }
